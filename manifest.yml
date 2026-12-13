@@ -1,0 +1,59 @@
+modules:
+  jira:globalPage:
+    - key: crypto-shield-global
+      resource: main
+      resolver:
+        function: resolver
+      title: Sense1 Security
+      layout: blank
+  jira:issuePanel:
+    - key: crypto-shield-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      title: Sense1 Crypto Scan
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver
+      handler: index.handler
+
+resources:
+  - key: main
+    path: static/frontend/build
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - "https://api.gopluslabs.io"
+        - "https://api.honeypot.is"
+        - "https://api.rugcheck.xyz"
+        - "https://coins.llama.fi"
+        - "https://api.coingecko.com"
+        - "https://api.geckoterminal.com"
+        - "https://api.dexscreener.com"
+        - "https://api.coinpaprika.com"
+        - "https://api.binance.com"
+        - "https://api.paraswap.io"
+        - "https://api.0x.org"
+        - "https://lite-api.jup.ag"
+        - "https://ethereum-sepolia-rpc.publicnode.com"
+        - "https://sepolia.base.org"
+        - "https://ethereum-rpc.publicnode.com"
+        - "https://bsc-rpc.publicnode.com"
+        - "https://base-rpc.publicnode.com"
+        - "https://arbitrum-one-rpc.publicnode.com"
+        - "https://polygon-bor-rpc.publicnode.com"
+        - "https://avalanche-c-chain-rpc.publicnode.com"
+        - "https://optimism-rpc.publicnode.com"
+        - "https://api.devnet.solana.com"
+        - "https://api.mainnet-beta.solana.com"
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/47002566-a9ce-4c76-a7d5-49050293797e

@@ -1,0 +1,10 @@
+node_modules/
+static/frontend/node_modules/
+static/frontend/build/
+.env
+.forge/
+*.log
+server/*-state.json
+server/scan-history.json
+server/dex-history.json
+server/jira-*-issues.json

@@ -1,0 +1,26 @@
+{
+  "name": "sense1",
+  "version": "1.0.0",
+  "description": "Sense1 — Multi-chain crypto-security, explorer, exchange, launchpad & token locker platform for Atlassian Codegeist.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev:server": "node server/local-server.mjs",
+    "dev:frontend": "npm --prefix static/frontend run dev",
+    "build:frontend": "npm --prefix static/frontend run build",
+    "test:scanner": "node test/scanner.test.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^5.0.0",
+    "@forge/kvs": "^1.0.0",
+    "@forge/resolver": "^1.6.0",
+    "ccxt": "^4.5.97",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@openzeppelin/contracts": "^5.6.1",
+    "dotenv": "^16.4.7",
+    "ethers": "^6.17.0",
+    "solc": "^0.8.28"
+  }
+}

@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: #FFFDF7;
+    background-image: radial-gradient(#111111 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: #111111;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+.vault-border {
+  border: 3px solid #111111;
+}
+
+.vault-shadow {
+  box-shadow: 6px 6px 0px #111111;
+}
+
+.vault-shadow-sm {
+  box-shadow: 4px 4px 0px #111111;
+}
+
+.vault-btn {
+  border: 3px solid #111111;
+  box-shadow: 4px 4px 0px #111111;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.vault-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px #111111;
+}
+
+.vault-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #111111;
+}
+
+/* ============================================================
+   GOOGLE MATERIAL 3 MORPH THEME (data-theme="google")
+   ============================================================ */
+html[data-theme='google'] body {
+  font-family: 'Inter', 'Roboto', 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-color: #f8f9fa;
+  background-image: none;
+  color: #202124;
+  transition: background-color 250ms ease, color 250ms ease;
+}
+
+html[data-theme='google'] h1,
+html[data-theme='google'] h2,
+html[data-theme='google'] h3,
+html[data-theme='google'] .font-display {
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+html[data-theme='google'] header {
+  background-color: #ffffff !important;
+  border: 1px solid #dadce0 !important;
+  border-radius: 28px !important;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.12), 0 4px 12px rgba(60, 64, 67, 0.08) !important;
+  transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html[data-theme='google'] .vault-border,
+html[data-theme='google'] [class*='border-[#111111]'] {
+  border-color: #dadce0 !important;
+  border-width: 1px !important;
+}
+
+html[data-theme='google'] .vault-shadow,
+html[data-theme='google'] [class*='shadow-[6px_6px_0px_#111111]'],
+html[data-theme='google'] [class*='shadow-[5px_5px_0px_#111111]'] {
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.12), 0 4px 12px rgba(60, 64, 67, 0.08) !important;
+  border-radius: 20px !important;
+}
+
+html[data-theme='google'] .vault-shadow-sm,
+html[data-theme='google'] [class*='shadow-[4px_4px_0px_#111111]'],
+html[data-theme='google'] [class*='shadow-[3px_3px_0px_#111111]'],
+html[data-theme='google'] [class*='shadow-[2px_2px_0px_#111111]'] {
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.14) !important;
+}
+
+html[data-theme='google'] .vault-btn {
+  border: 1px solid #dadce0 !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.1) !important;
+  transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html[data-theme='google'] .vault-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(60, 64, 67, 0.18) !important;
+}
+
+html[data-theme='google'] .vault-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.12) !important;
+}
+
+/* Google Material Tonal Surfaces for Hero & Stat Cards */
+html[data-theme='google'] .bg-\[\#FF4D8D\] {
+  background-color: #1a73e8 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme='google'] .bg-\[\#FF7A00\] {
+  background-color: #e8f0fe !important;
+  color: #174ea6 !important;
+}
+
+html[data-theme='google'] .bg-\[\#FFD600\] {
+  background-color: #e8f0fe !important;
+  color: #1a73e8 !important;
+}
+
+html[data-theme='google'] .bg-\[\#2563EB\] {
+  background-color: #1a73e8 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme='google'] nav button.bg-\[\#111111\] {
+  background-color: #e8f0fe !important;
+  color: #1a73e8 !important;
+  border-color: #d2e3fc !important;
+}
+
+html[data-theme='google'] input,
+html[data-theme='google'] select {
+  border-width: 1px !important;
+  border-color: #dadce0 !important;
+  border-radius: 24px !important;
+  background-color: #ffffff !important;
+}
+
+html[data-theme='google'] input:focus,
+html[data-theme='google'] select:focus {
+  outline: none;
+  border-color: #1a73e8 !important;
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2) !important;
+}
