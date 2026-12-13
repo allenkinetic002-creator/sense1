@@ -35,7 +35,7 @@ export function NavigationHeader({
         <img
           src={sense1Logo}
           alt="Sense1 Logo"
-          className="h-12 w-12 rounded-2xl border-[3px] border-[#111111] bg-white object-cover shadow-[3px_3px_0px_#111111]"
+          className="h-16 w-16 shrink-0 object-contain"
         />
         <div>
           <div className="flex items-center gap-2">
