@@ -3,13 +3,13 @@ import {
   ShieldAlert,
   Compass,
   History,
-  Sparkles,
   Search,
   Lock,
   ShieldCheck,
   ArrowLeftRight,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import sense1Logo from '../assets/sense1-logo.png';
 
 const TABS = [
   { id: 'dashboard', label: 'Scanner', Icon: ShieldAlert },
@@ -32,9 +32,11 @@ export function NavigationHeader({
   return (
     <header className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border-[3px] border-[#111111] bg-[#FFD600] px-5 py-4 shadow-[6px_6px_0px_#111111]">
       <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-[3px] border-[#111111] bg-[#FF4D8D] text-white shadow-[3px_3px_0px_#111111]">
-          <Sparkles className="h-6 w-6 stroke-[2.5]" />
-        </div>
+        <img
+          src={sense1Logo}
+          alt="Sense1 Logo"
+          className="h-12 w-12 rounded-2xl border-[3px] border-[#111111] bg-white object-cover shadow-[3px_3px_0px_#111111]"
+        />
         <div>
           <div className="flex items-center gap-2">
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#111111]">
