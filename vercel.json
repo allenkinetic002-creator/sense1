@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "buildCommand": "npm run build:frontend",
+  "outputDirectory": "static/frontend/build",
+  "installCommand": "npm install --no-audit --no-fund && npm --prefix static/frontend install --no-audit --no-fund --ignore-scripts",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/[...route]"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
