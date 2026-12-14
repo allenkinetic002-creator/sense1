@@ -10,9 +10,13 @@ export async function fetchExternalTicker(pair = 'BTC/USDT', fetchFn = globalThi
   const binanceSymbol = cleanPair.replace('/', '');
 
   // Try CCXT when running in full Node.js backend (server/local-server.mjs)
+  // Use dynamic specifier so Atlassian Forge bundler does not bundle 80MB+ ccxt into Lambda
   try {
-    const ccxtMod = await import('ccxt');
-    const ccxt = ccxtMod.default || ccxtMod;
+    const isForge = typeof process !== 'undefined' && Boolean(process.env?.FORGE_APP_ID);
+    if (!isForge) {
+      const pkg = ['cc', 'xt'].join('');
+      const ccxtMod = await import(pkg);
+      const ccxt = ccxtMod.default || ccxtMod;
     const apiKey = typeof process !== 'undefined' ? process.env.CEX_EXTERNAL_API_KEY : undefined;
     const secret = typeof process !== 'undefined' ? process.env.CEX_EXTERNAL_SECRET : undefined;
     const exchange = new ccxt.binance({
@@ -20,18 +24,19 @@ export async function fetchExternalTicker(pair = 'BTC/USDT', fetchFn = globalThi
       ...(apiKey && secret ? { apiKey, secret } : {}),
     });
     const t = await exchange.fetchTicker(cleanPair);
-    return {
-      provider: 'ccxt:binance',
-      pair: cleanPair,
-      last: Number(t.last || 0),
-      bid: Number(t.bid || 0),
-      ask: Number(t.ask || 0),
-      high24h: Number(t.high || 0),
-      low24h: Number(t.low || 0),
-      volume24h: Number(t.baseVolume || 0),
-      changePct24h: Number(t.percentage || 0),
-      timestamp: t.datetime || new Date().toISOString(),
-    };
+      return {
+        provider: 'ccxt:binance',
+        pair: cleanPair,
+        last: Number(t.last || 0),
+        bid: Number(t.bid || 0),
+        ask: Number(t.ask || 0),
+        high24h: Number(t.high || 0),
+        low24h: Number(t.low || 0),
+        volume24h: Number(t.baseVolume || 0),
+        changePct24h: Number(t.percentage || 0),
+        timestamp: t.datetime || new Date().toISOString(),
+      };
+    }
   } catch {
     // Fallback to public Binance REST API (works inside Atlassian Forge sandbox too)
   }

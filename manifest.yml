@@ -52,6 +52,12 @@ permissions:
         - "https://optimism-rpc.publicnode.com"
         - "https://api.devnet.solana.com"
         - "https://api.mainnet-beta.solana.com"
+    images:
+      - address: "*"
+    fonts:
+      - address: "https://fonts.gstatic.com"
+    styles:
+      - address: "https://fonts.googleapis.com"
 
 app:
   runtime:
