@@ -1,4 +1,7 @@
-const LOCAL_API = 'http://localhost:4100';
+const LOCAL_API =
+  typeof window !== 'undefined' && window.location.port === '5173'
+    ? 'http://localhost:4100'
+    : '';
 
 function isForgeEnvironment() {
   try {
