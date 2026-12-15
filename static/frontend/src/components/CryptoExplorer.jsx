@@ -46,9 +46,9 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState(null);
 
-  // Daily People's Choice Top 10 -> 100 Rocket Leaderboard
+  // Daily People's Choice Top 10 -> 100 Rocket Leaderboard (starts empty, community-driven)
   const [voteWallet, setVoteWallet] = useState(null);
-  const [topLimit, setTopLimit] = useState(10);
+  const [topLimit, setTopLimit] = useState(100);
   const [leaderboard, setLeaderboard] = useState(null);
   const [voteBusyId, setVoteBusyId] = useState(null);
   const [voteError, setVoteError] = useState(null);
@@ -423,7 +423,7 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
         </CollectibleCard>
       ) : (
         <>
-          {(section === 'overview' || section === 'leaderboard') && leaderboard && (
+          {section === 'leaderboard' && leaderboard && (
             <CollectibleCard className="mb-8 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#111111] bg-[#111111] px-5 py-4 text-white">
                 <div>
@@ -521,7 +521,18 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
               </form>
 
               <div className="divide-y-2 divide-slate-200 bg-white">
-                {leaderboard.items.map((tok, idx) => (
+                {leaderboard.items.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <Rocket className="mx-auto h-9 w-9 text-[#FF4D8D]" />
+                    <h4 className="mt-2 font-display text-lg font-extrabold text-[#111111]">
+                      People&apos;s Choice Top 100 Is Empty Today
+                    </h4>
+                    <p className="mt-1 text-xs font-bold text-slate-500">
+                      Be the first to import any token contract or Solana mint above and press Rocket Vote to put it #1!
+                    </p>
+                  </div>
+                ) : (
+                  leaderboard.items.map((tok, idx) => (
                   <div
                     key={`lb-${tok.id}-${idx}`}
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-[#FFFDF7]"
@@ -588,7 +599,8 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
                       {tok.hasVotedToday && <span className="text-[10px]">Voted</span>}
                     </button>
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </CollectibleCard>
           )}

@@ -66,25 +66,13 @@ export function castRocketVote(rawState, { walletAddress, token }) {
   return state;
 }
 
-export function buildRankedTrendingList(rawState, overviewTokens = [], { limit = 10, walletAddress = '' } = {}) {
+export function buildRankedTrendingList(rawState, _overviewTokens = [], { limit = 100, walletAddress = '' } = {}) {
   const state = normalizeVoteState(rawState);
   const wallet = String(walletAddress || '').trim().toLowerCase();
   const walletVotedMap = wallet ? state.walletVotes[wallet] || {} : {};
 
-  const mergedMap = new Map();
-  for (const t of overviewTokens) {
-    if (!t?.id) continue;
-    if (!mergedMap.has(t.id)) {
-      mergedMap.set(t.id, { ...t });
-    }
-  }
-  for (const [id, tok] of Object.entries(state.tokens)) {
-    if (!mergedMap.has(id)) {
-      mergedMap.set(id, { ...tok });
-    }
-  }
-
-  const ranked = Array.from(mergedMap.values()).map((t, idx) => ({
+  // People's Choice starts empty and only includes tokens actually voted for by users today
+  const ranked = Object.values(state.tokens).map((t, idx) => ({
     ...t,
     baseRank: idx + 1,
     rocketVotes: Number(state.counts[t.id] || 0),
@@ -96,7 +84,7 @@ export function buildRankedTrendingList(rawState, overviewTokens = [], { limit =
     return a.baseRank - b.baseRank;
   });
 
-  const safeLimit = Math.min(100, Math.max(10, Number(limit || 10)));
+  const safeLimit = Math.min(100, Math.max(10, Number(limit || 100)));
   return {
     day: state.day,
     totalAvailable: ranked.length,
