@@ -46,7 +46,7 @@ export function UnifiedExchange({ onRunSecurityScan, onOpenLocker }) {
           </div>
           <span className="text-xs font-bold text-slate-600">
             {mode === 'dex'
-              ? 'Non-custodial wallet swaps (ParaSwap / 0x v2 / Jupiter)'
+              ? 'Non-custodial multi-chain EVM & Solana swaps'
               : mode === 'cex'
                 ? 'Centralized Price-Time order book & double-entry ledger'
                 : 'Create tokens, launch bonding curves & trade'}

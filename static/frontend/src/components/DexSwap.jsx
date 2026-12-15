@@ -228,7 +228,7 @@ export function DexSwap({ onRunSecurityScan }) {
               Multi-Chain DEX Swap &amp; Liquidity
             </h2>
             <p className="text-sm font-bold text-white/90">
-              Non-custodial EVM (0x v2 / ParaSwap) &amp; Solana (Jupiter v1) routing with live pool analytics.
+              Non-custodial EVM &amp; Solana routing with live pool analytics.
             </p>
           </div>
 
@@ -461,7 +461,7 @@ export function DexSwap({ onRunSecurityScan }) {
               <div className="space-y-4">
                 <div className="rounded-2xl border-[2.5px] border-[#111111] bg-[#FFFDF7] p-4">
                   <div className="text-[11px] font-extrabold uppercase text-slate-500">
-                    Estimated Output ({quote.provider})
+                    Estimated Output (Sense1 Smart Router)
                   </div>
                   <div className="mt-1 font-display text-3xl font-extrabold text-[#111111]">
                     {quote.buyAmountFormatted} {buyToken?.symbol}
@@ -537,7 +537,7 @@ export function DexSwap({ onRunSecurityScan }) {
       {subTab === 'pools' && (
         <div className="space-y-4">
           <div className="rounded-2xl border-[2.5px] border-[#111111] bg-[#FFD600]/40 p-4 text-xs font-bold text-[#111111]">
-            <strong>Pool Analytics vs. LP Position Management:</strong> Live pool TVL, 24h volume, and price analytics below are fetched from GeckoTerminal. Direct Add/Remove LP position minting requires connecting Uniswap V3 NonfungiblePositionManager or Raydium CLMM contracts.
+            <strong>Pool Analytics vs. LP Position Management:</strong> Live pool TVL, 24h volume, and price analytics below are fetched from Sense1 on-chain DEX feeds. Direct Add/Remove LP position minting requires connecting protocol position manager contracts.
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {pools.map((p) => (

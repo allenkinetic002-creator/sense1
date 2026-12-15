@@ -190,7 +190,7 @@ export default function App() {
                     </span>
                   </div>
                   <p className="mt-1 text-sm font-bold text-white/90">
-                    Real-time GoPlus, Honeypot.is, RugCheck &amp; DeFiLlama analysis with 1-click Jira issue triage.
+                    Real-time multi-chain security, honeypot &amp; liquidity analysis with 1-click Jira issue triage.
                   </p>
                 </div>
 

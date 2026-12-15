@@ -22,7 +22,7 @@ import { formatUsd, shortAddress } from '../lib/utils';
 
 const EXPLORER_SECTIONS = [
   { id: 'overview', label: 'Overview', Icon: Sparkles },
-  { id: 'leaderboard', label: 'Top 10-100 Rockets', Icon: Rocket },
+  { id: 'leaderboard', label: "People's Choice Top 100", Icon: Rocket },
   { id: 'markets', label: 'Top Market Cap', Icon: BarChart3 },
   { id: 'movers', label: 'Gainers & Losers', Icon: TrendingUp },
   { id: 'pools', label: 'DEX Pools', Icon: Flame },
@@ -46,12 +46,15 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState(null);
 
-  // Daily Top 10 -> 100 Rocket Leaderboard
+  // Daily People's Choice Top 10 -> 100 Rocket Leaderboard
   const [voteWallet, setVoteWallet] = useState(null);
   const [topLimit, setTopLimit] = useState(10);
   const [leaderboard, setLeaderboard] = useState(null);
   const [voteBusyId, setVoteBusyId] = useState(null);
   const [voteError, setVoteError] = useState(null);
+  const [importChainId, setImportChainId] = useState('ethereum');
+  const [importAddress, setImportAddress] = useState('');
+  const [importingVote, setImportingVote] = useState(false);
 
   useEffect(() => {
     setLoadingOverview(true);
@@ -135,6 +138,54 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
     return () => clearTimeout(timer);
   }, [query, chainFilter]);
 
+  async function handleImportAndVote(e) {
+    e.preventDefault();
+    const addr = importAddress.trim();
+    if (!addr) {
+      setVoteError('Enter a token contract or Solana mint address to import & vote.');
+      return;
+    }
+    setVoteError(null);
+    let activeWallet = voteWallet;
+    if (!activeWallet) {
+      try {
+        activeWallet =
+          importChainId === 'solana' ? await connectSolanaWallet() : await connectEvmWallet();
+        setVoteWallet(activeWallet);
+      } catch (err) {
+        setVoteError(err.message || 'Connect your wallet first to import & vote.');
+        return;
+      }
+    }
+    setImportingVote(true);
+    try {
+      const meta = await apiBridge.readTokenMetadata({
+        chainId: importChainId,
+        tokenAddress: addr,
+      });
+      const tokenObj = {
+        id: `${importChainId}:${(meta.address || addr).toLowerCase()}`,
+        source: 'geckoterminal',
+        name: meta.name || meta.symbol || 'Imported Token',
+        symbol: meta.symbol || 'TOKEN',
+        chainId: importChainId,
+        address: meta.address || addr,
+      };
+      const updated = await apiBridge.voteTrendingToken({
+        walletAddress: activeWallet.address,
+        token: tokenObj,
+        chainId: chainFilter,
+        limit: topLimit,
+      });
+      setLeaderboard(updated);
+      setImportAddress('');
+    } catch (err) {
+      setVoteError(err.message || 'Unable to verify & vote for that token address.');
+    } finally {
+      setImportingVote(false);
+    }
+  }
+
   async function openToken(item) {
     setLoadingDetail(true);
     setDetailError(null);
@@ -198,7 +249,7 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
               Crypto Explorer &amp; Market Discovery
             </h2>
             <span className="rounded-xl border-2 border-[#111111] bg-[#FFD600] px-3 py-1 text-xs font-extrabold uppercase text-[#111111] shadow-[2px_2px_0px_#111111]">
-              CoinGecko + DEX Screener + GeckoTerminal
+              Sense1 Multi-Chain Market Feed
             </span>
           </div>
           <p className="mt-1 text-sm font-bold text-white/90">
@@ -378,10 +429,10 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
                 <div>
                   <h3 className="flex items-center gap-2 font-display text-lg font-extrabold uppercase">
                     <Rocket className="h-5 w-5 text-[#FFD600]" />
-                    Daily Top {topLimit} Trending Tokens ({leaderboard.day})
+                    People&apos;s Choice Top {topLimit} ({leaderboard.day})
                   </h3>
                   <p className="text-xs font-bold text-white/80">
-                    Connect your wallet and press the rocket to boost tokens up the daily Top 10–100 board.
+                    Import any token or pick from the board — connect wallet and press the rocket to vote daily (Top 10 to Top 100).
                   </p>
                 </div>
 
@@ -433,6 +484,41 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
                   {voteError}
                 </div>
               )}
+
+              <form
+                onSubmit={handleImportAndVote}
+                className="flex flex-wrap items-center gap-2 border-b-2 border-[#111111] bg-[#FFFDF7] px-4 py-3"
+              >
+                <select
+                  value={importChainId}
+                  onChange={(e) => setImportChainId(e.target.value)}
+                  className="rounded-xl border-2 border-[#111111] bg-white px-3 py-2 text-xs font-extrabold"
+                >
+                  <option value="ethereum">Ethereum</option>
+                  <option value="base">Base</option>
+                  <option value="bsc">BNB Smart Chain</option>
+                  <option value="arbitrum">Arbitrum</option>
+                  <option value="polygon">Polygon</option>
+                  <option value="avalanche">Avalanche</option>
+                  <option value="optimism">Optimism</option>
+                  <option value="solana">Solana</option>
+                </select>
+                <input
+                  type="text"
+                  value={importAddress}
+                  onChange={(e) => setImportAddress(e.target.value)}
+                  placeholder="Paste any token contract or Solana mint to import & vote..."
+                  className="min-w-[220px] flex-1 rounded-xl border-2 border-[#111111] bg-white px-3 py-2 font-mono text-xs font-bold"
+                />
+                <button
+                  type="submit"
+                  disabled={importingVote}
+                  className="vault-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FF4D8D] px-4 py-2 text-xs font-extrabold uppercase text-white disabled:opacity-60"
+                >
+                  <Rocket className="h-3.5 w-3.5" />
+                  {importingVote ? 'Importing...' : 'Import & Vote'}
+                </button>
+              </form>
 
               <div className="divide-y-2 divide-slate-200 bg-white">
                 {leaderboard.items.map((tok, idx) => (

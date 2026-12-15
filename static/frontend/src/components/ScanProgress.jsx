@@ -11,13 +11,13 @@ export function ScanProgress({ isScanning, chain, providerStatuses, error }) {
   const pendingProviders =
     chain?.family === 'solana'
       ? [
-          { provider: 'RugCheck', role: 'security', status: 'scanning', message: 'Querying Solana mint report...' },
-          { provider: 'DeFiLlama', role: 'market', status: 'scanning', message: 'Checking price & feed confidence...' },
+          { provider: 'Sense1 Solana Engine', role: 'security', status: 'scanning', message: 'Querying Solana mint report...' },
+          { provider: 'Sense1 Market Feed', role: 'market', status: 'scanning', message: 'Checking price & feed confidence...' },
         ]
       : [
-          { provider: 'GoPlus Security', role: 'security', status: 'scanning', message: 'Checking EVM contract security...' },
-          { provider: 'Honeypot.is', role: 'security', status: 'scanning', message: 'Running DEX swap simulation...' },
-          { provider: 'DeFiLlama', role: 'market', status: 'scanning', message: 'Checking price & feed confidence...' },
+          { provider: 'Sense1 Security Engine', role: 'security', status: 'scanning', message: 'Checking EVM contract security...' },
+          { provider: 'Sense1 Honeypot Check', role: 'security', status: 'scanning', message: 'Running DEX swap simulation...' },
+          { provider: 'Sense1 Market Feed', role: 'market', status: 'scanning', message: 'Checking price & feed confidence...' },
         ];
 
   const items = isScanning ? pendingProviders : providerStatuses;
