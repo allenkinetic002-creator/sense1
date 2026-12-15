@@ -8,6 +8,7 @@ import {
   getTokenDetail,
   getHistoricalChart,
 } from '../shared/explorer/engine.mjs';
+import { castRocketVote, buildRankedTrendingList } from '../shared/explorer/votes.mjs';
 import { getLockerChains, findLockerChain } from '../shared/locker/chains.mjs';
 import { readOnChainTokenMetadata } from '../shared/locker/rpc.mjs';
 import {
@@ -200,6 +201,34 @@ export default async function handler(req, res) {
     }
     if (route === '/api/explorer/detail' && req.method === 'POST') {
       return sendJson(res, 200, await getTokenDetail(await parseBody(req)));
+    }
+    if (route === '/api/explorer/leaderboard' && req.method === 'POST') {
+      const { chainId = 'all', limit = 10, walletAddress = '' } = await parseBody(req);
+      const ov = await getMarketOverview({ chainId });
+      const combined = [
+        ...(ov.trending || []),
+        ...(ov.topMarketCap || []),
+        ...(ov.gainers || []),
+        ...(ov.trendingPools || []),
+        ...(ov.newPools || []),
+      ];
+      const st = await readJsonState('explorer', { watchlist: [], searchHistory: [], rocketVotes: null });
+      return sendJson(res, 200, buildRankedTrendingList(st.rocketVotes, combined, { limit, walletAddress }));
+    }
+    if (route === '/api/explorer/vote' && req.method === 'POST') {
+      const { walletAddress, token, chainId = 'all', limit = 10 } = await parseBody(req);
+      const st = await readJsonState('explorer', { watchlist: [], searchHistory: [], rocketVotes: null });
+      st.rocketVotes = castRocketVote(st.rocketVotes, { walletAddress, token });
+      await writeJsonState('explorer', st);
+      const ov = await getMarketOverview({ chainId });
+      const combined = [
+        ...(ov.trending || []),
+        ...(ov.topMarketCap || []),
+        ...(ov.gainers || []),
+        ...(ov.trendingPools || []),
+        ...(ov.newPools || []),
+      ];
+      return sendJson(res, 200, buildRankedTrendingList(st.rocketVotes, combined, { limit, walletAddress }));
     }
     if (route === '/api/explorer/chart' && req.method === 'POST') {
       return sendJson(res, 200, await getHistoricalChart(await parseBody(req)));

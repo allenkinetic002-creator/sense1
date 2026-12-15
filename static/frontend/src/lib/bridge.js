@@ -213,4 +213,12 @@ export const apiBridge = {
     if (isForgeEnvironment()) return forgeInvoke('getDexHistory');
     return localFetch('/api/dex/history');
   },
+  async getTrendingLeaderboard(payload = {}) {
+    if (isForgeEnvironment()) return forgeInvoke('getTrendingLeaderboard', payload);
+    return localFetch('/api/explorer/leaderboard', { method: 'POST', body: JSON.stringify(payload) });
+  },
+  async voteTrendingToken(payload) {
+    if (isForgeEnvironment()) return forgeInvoke('voteTrendingToken', payload);
+    return localFetch('/api/explorer/vote', { method: 'POST', body: JSON.stringify(payload) });
+  },
 };

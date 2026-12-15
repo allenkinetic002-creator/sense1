@@ -9,6 +9,7 @@ import {
   getTokenDetail,
   getHistoricalChart,
 } from '../shared/explorer/engine.mjs';
+import { castRocketVote, buildRankedTrendingList } from '../shared/explorer/votes.mjs';
 import { getLockerChains, findLockerChain } from '../shared/locker/chains.mjs';
 import { readOnChainTokenMetadata } from '../shared/locker/rpc.mjs';
 import {
@@ -52,6 +53,7 @@ const resolver = new Resolver();
 const HISTORY_KEY = 'scan_history_v1';
 const WATCHLIST_KEY = 'explorer_watchlist_v1';
 const SEARCH_HISTORY_KEY = 'explorer_search_history_v1';
+const ROCKET_VOTES_KEY = 'explorer_rocket_votes_v1';
 const LOCKS_KEY = 'locker_records_v1';
 const LAUNCHES_KEY = 'launchpad_launches_v1';
 const CEX_KEY = 'cex_exchange_state_v1';
@@ -182,6 +184,36 @@ resolver.define('explorerChart', async ({ payload }) => {
 
 resolver.define('getWatchlist', async () => {
   return (await kvs.get(WATCHLIST_KEY)) || [];
+});
+
+resolver.define('getTrendingLeaderboard', async ({ payload }) => {
+  const { chainId = 'all', limit = 10, walletAddress = '' } = payload || {};
+  const ov = await getMarketOverview({ chainId, fetchFn: api.fetch });
+  const combined = [
+    ...(ov.trending || []),
+    ...(ov.topMarketCap || []),
+    ...(ov.gainers || []),
+    ...(ov.trendingPools || []),
+    ...(ov.newPools || []),
+  ];
+  const voteState = await kvs.get(ROCKET_VOTES_KEY);
+  return buildRankedTrendingList(voteState, combined, { limit, walletAddress });
+});
+
+resolver.define('voteTrendingToken', async ({ payload }) => {
+  const { walletAddress, token, chainId = 'all', limit = 10 } = payload || {};
+  const voteState = await kvs.get(ROCKET_VOTES_KEY);
+  const nextState = castRocketVote(voteState, { walletAddress, token });
+  await kvs.set(ROCKET_VOTES_KEY, nextState);
+  const ov = await getMarketOverview({ chainId, fetchFn: api.fetch });
+  const combined = [
+    ...(ov.trending || []),
+    ...(ov.topMarketCap || []),
+    ...(ov.gainers || []),
+    ...(ov.trendingPools || []),
+    ...(ov.newPools || []),
+  ];
+  return buildRankedTrendingList(nextState, combined, { limit, walletAddress });
 });
 
 resolver.define('toggleWatchlist', async ({ payload }) => {

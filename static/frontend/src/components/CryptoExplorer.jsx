@@ -10,8 +10,11 @@ import {
   Clock,
   Shield,
   ArrowUpRight,
+  Rocket,
+  Wallet,
 } from 'lucide-react';
 import { apiBridge } from '../lib/bridge';
+import { connectEvmWallet, connectSolanaWallet } from '../lib/wallet';
 import { CollectibleCard } from './CollectibleCard';
 import { TokenArtwork } from './TokenArtwork';
 import { ExplorerDetailPage } from './ExplorerDetailPage';
@@ -19,6 +22,7 @@ import { formatUsd, shortAddress } from '../lib/utils';
 
 const EXPLORER_SECTIONS = [
   { id: 'overview', label: 'Overview', Icon: Sparkles },
+  { id: 'leaderboard', label: 'Top 10-100 Rockets', Icon: Rocket },
   { id: 'markets', label: 'Top Market Cap', Icon: BarChart3 },
   { id: 'movers', label: 'Gainers & Losers', Icon: TrendingUp },
   { id: 'pools', label: 'DEX Pools', Icon: Flame },
@@ -42,6 +46,13 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState(null);
 
+  // Daily Top 10 -> 100 Rocket Leaderboard
+  const [voteWallet, setVoteWallet] = useState(null);
+  const [topLimit, setTopLimit] = useState(10);
+  const [leaderboard, setLeaderboard] = useState(null);
+  const [voteBusyId, setVoteBusyId] = useState(null);
+  const [voteError, setVoteError] = useState(null);
+
   useEffect(() => {
     setLoadingOverview(true);
     apiBridge
@@ -50,6 +61,55 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
       .catch(console.error)
       .finally(() => setLoadingOverview(false));
   }, [chainFilter]);
+
+  useEffect(() => {
+    apiBridge
+      .getTrendingLeaderboard({
+        chainId: chainFilter,
+        limit: topLimit,
+        walletAddress: voteWallet?.address || '',
+      })
+      .then(setLeaderboard)
+      .catch(console.error);
+  }, [chainFilter, topLimit, voteWallet?.address]);
+
+  async function handleConnectVoteWallet(family) {
+    setVoteError(null);
+    try {
+      const conn = family === 'solana' ? await connectSolanaWallet() : await connectEvmWallet();
+      setVoteWallet(conn);
+    } catch (err) {
+      setVoteError(err.message);
+    }
+  }
+
+  async function handleRocketVote(token) {
+    setVoteError(null);
+    let activeWallet = voteWallet;
+    if (!activeWallet) {
+      try {
+        activeWallet = await connectEvmWallet();
+        setVoteWallet(activeWallet);
+      } catch (err) {
+        setVoteError(err.message || 'Connect your wallet first to cast a rocket vote.');
+        return;
+      }
+    }
+    setVoteBusyId(token.id);
+    try {
+      const updated = await apiBridge.voteTrendingToken({
+        walletAddress: activeWallet.address,
+        token,
+        chainId: chainFilter,
+        limit: topLimit,
+      });
+      setLeaderboard(updated);
+    } catch (err) {
+      setVoteError(err.message || 'Unable to cast rocket vote.');
+    } finally {
+      setVoteBusyId(null);
+    }
+  }
 
   useEffect(() => {
     apiBridge.getWatchlist().then(setWatchlist).catch(() => {});
@@ -312,6 +372,141 @@ export function CryptoExplorer({ scanHistory, onRunSecurityScan, onOpenSecurityR
         </CollectibleCard>
       ) : (
         <>
+          {(section === 'overview' || section === 'leaderboard') && leaderboard && (
+            <CollectibleCard className="mb-8 overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#111111] bg-[#111111] px-5 py-4 text-white">
+                <div>
+                  <h3 className="flex items-center gap-2 font-display text-lg font-extrabold uppercase">
+                    <Rocket className="h-5 w-5 text-[#FFD600]" />
+                    Daily Top {topLimit} Trending Tokens ({leaderboard.day})
+                  </h3>
+                  <p className="text-xs font-bold text-white/80">
+                    Connect your wallet and press the rocket to boost tokens up the daily Top 10–100 board.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {[10, 25, 50, 100].map((lim) => (
+                    <button
+                      key={lim}
+                      type="button"
+                      onClick={() => setTopLimit(lim)}
+                      className={`vault-btn rounded-lg px-2.5 py-1 text-[11px] font-extrabold uppercase ${
+                        topLimit === lim
+                          ? 'bg-[#FFD600] text-[#111111]'
+                          : 'bg-white text-[#111111]'
+                      }`}
+                    >
+                      Top {lim}
+                    </button>
+                  ))}
+
+                  {voteWallet ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#111111] bg-white px-3 py-1 font-mono text-[11px] font-extrabold text-[#111111]">
+                      <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                      {shortAddress(voteWallet.address)} • {leaderboard.votesUsedToday}/
+                      {leaderboard.maxDailyVotes} Votes
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleConnectVoteWallet('evm')}
+                        className="vault-btn inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1 text-[11px] font-extrabold uppercase text-[#111111]"
+                      >
+                        <Wallet className="h-3.5 w-3.5" /> EVM
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleConnectVoteWallet('solana')}
+                        className="vault-btn inline-flex items-center gap-1 rounded-xl bg-[#FFD600] px-3 py-1 text-[11px] font-extrabold uppercase text-[#111111]"
+                      >
+                        <Wallet className="h-3.5 w-3.5" /> SOL
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {voteError && (
+                <div className="border-b-2 border-[#111111] bg-[#FF4D8D]/20 px-4 py-2 text-xs font-extrabold text-rose-800">
+                  {voteError}
+                </div>
+              )}
+
+              <div className="divide-y-2 divide-slate-200 bg-white">
+                {leaderboard.items.map((tok, idx) => (
+                  <div
+                    key={`lb-${tok.id}-${idx}`}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-[#FFFDF7]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openToken(tok)}
+                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    >
+                      <span className="w-7 text-center font-display text-sm font-extrabold text-slate-500">
+                        #{idx + 1}
+                      </span>
+                      {tok.logo || tok.image ? (
+                        <img
+                          src={tok.logo || tok.image}
+                          alt=""
+                          className="h-8 w-8 rounded-lg border-2 border-[#111111] bg-white object-contain"
+                        />
+                      ) : (
+                        <TokenArtwork
+                          symbol={tok.symbol}
+                          seed={tok.id}
+                          className="h-8 w-8 rounded-lg border-2 border-[#111111]"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="truncate font-display text-sm font-extrabold text-[#111111]">
+                          {tok.name}{' '}
+                          <span className="font-mono text-xs text-slate-500">${tok.symbol}</span>
+                        </div>
+                        <div className="text-[11px] font-bold text-slate-500">
+                          {tok.priceUsd ? formatUsd(tok.priceUsd) : 'Live DEX'}
+                          {typeof tok.priceChange24h === 'number' && (
+                            <span
+                              className={`ml-2 ${
+                                tok.priceChange24h >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
+                              }`}
+                            >
+                              {tok.priceChange24h >= 0 ? '+' : ''}
+                              {tok.priceChange24h.toFixed(2)}%
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={voteBusyId === tok.id || tok.hasVotedToday}
+                      onClick={() => handleRocketVote(tok)}
+                      className={`vault-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold uppercase ${
+                        tok.hasVotedToday
+                          ? 'bg-[#10B981] text-white'
+                          : 'bg-[#FFD600] text-[#111111]'
+                      } disabled:opacity-75`}
+                      title={
+                        tok.hasVotedToday
+                          ? 'You already voted for this token today'
+                          : 'Press rocket to vote this token up today'
+                      }
+                    >
+                      <Rocket className="h-3.5 w-3.5" />
+                      <span>{tok.rocketVotes}</span>
+                      {tok.hasVotedToday && <span className="text-[10px]">Voted</span>}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </CollectibleCard>
+          )}
+
           {section === 'overview' && (
             <div className="space-y-8">
               {/* Trending Collectible Cards */}
