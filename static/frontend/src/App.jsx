@@ -133,7 +133,7 @@ export default function App() {
   }, [history, collectionFilter]);
 
   return (
-    <div className="mx-auto min-h-screen max-w-6xl px-4 py-6 md:px-8">
+    <div className="mx-auto min-h-screen max-w-6xl px-4 pb-28 pt-6 md:px-8">
       <NavigationHeader
         activeTab={activeTab}
         onTabChange={(tab) => {

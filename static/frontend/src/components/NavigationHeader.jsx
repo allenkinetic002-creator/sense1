@@ -73,10 +73,10 @@ export function NavigationHeader({
         </div>
       </header>
 
-      {/* Below-header icon navigation */}
+      {/* Fixed bottom icon navigation bar */}
       <nav
         aria-label="Primary navigation"
-        className="flex flex-wrap items-center justify-center gap-3"
+        className="fixed bottom-3 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-[22px] border-[3px] border-[#111111] bg-[#FFD600]/95 px-3 py-2 shadow-[6px_6px_0px_#111111] backdrop-blur-md"
       >
         {TABS.map(({ id, label, Icon }) => {
           const active = activeTab === id;
@@ -88,8 +88,10 @@ export function NavigationHeader({
               title={label}
               aria-label={label}
               className={cn(
-                'vault-btn relative flex min-w-[78px] flex-col items-center justify-center gap-1 rounded-2xl px-3.5 py-2.5 text-[10px] font-extrabold uppercase tracking-wide transition-colors',
-                active ? 'bg-[#111111] text-white' : 'bg-white text-[#111111]'
+                'relative flex min-w-[68px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border-[2.5px] border-[#111111] px-3 py-2 text-[10px] font-extrabold uppercase tracking-wide shadow-[2px_2px_0px_#111111] transition-colors',
+                active
+                  ? 'bg-[#111111] text-white'
+                  : 'bg-white text-[#111111] hover:bg-[#FFFDF7]'
               )}
             >
               <Icon className="h-5 w-5 stroke-[2.25]" />

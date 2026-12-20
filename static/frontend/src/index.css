@@ -130,6 +130,13 @@ html[data-theme='google'] .bg-\[\#2563EB\] {
   color: #ffffff !important;
 }
 
+html[data-theme='google'] nav[aria-label='Primary navigation'] {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid #dadce0 !important;
+  border-radius: 28px !important;
+  box-shadow: 0 2px 8px rgba(60, 64, 67, 0.14), 0 8px 24px rgba(60, 64, 67, 0.12) !important;
+}
+
 html[data-theme='google'] nav button.bg-\[\#111111\] {
   background-color: #e8f0fe !important;
   color: #1a73e8 !important;
