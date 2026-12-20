@@ -134,7 +134,7 @@ export function NavigationHeader({
               className="vault-btn flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-[#111111]"
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              Nav: {NAV_LAYOUT_LABELS[navLayout] || 'Bottom'}
+              Semper
             </button>
           )}
 
