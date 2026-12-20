@@ -121,7 +121,11 @@ export function NavigationHeader({
 
         <div className="flex flex-wrap items-center gap-2">
           {navLayout === 'header' && (
-            <nav aria-label="Primary navigation" className="flex flex-wrap items-center gap-2">
+            <nav
+              aria-label="Primary navigation"
+              data-layout="header"
+              className="flex flex-wrap items-center gap-2"
+            >
               {renderInlineButtons()}
             </nav>
           )}
@@ -161,6 +165,7 @@ export function NavigationHeader({
       {navLayout === 'below' && (
         <nav
           aria-label="Primary navigation"
+          data-layout="below"
           className="flex flex-wrap items-center justify-center gap-3"
         >
           {renderIconCards(false)}
@@ -171,6 +176,7 @@ export function NavigationHeader({
       {navLayout === 'bottom' && (
         <nav
           aria-label="Primary navigation"
+          data-layout="bottom"
           className="fixed bottom-3 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-[22px] border-[3px] border-[#111111] bg-[#FFD600]/95 px-3 py-2 shadow-[6px_6px_0px_#111111] backdrop-blur-md"
         >
           {renderIconCards(true)}
