@@ -59,6 +59,14 @@ export default function App() {
       return 'collectible';
     }
   });
+  const [navLayout, setNavLayout] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('sense1-nav-layout');
+      return ['header', 'below', 'bottom'].includes(saved) ? saved : 'bottom';
+    } catch {
+      return 'bottom';
+    }
+  });
 
   useEffect(() => {
     document.documentElement.dataset.theme = uiTheme;
@@ -68,6 +76,14 @@ export default function App() {
       // ignore storage errors
     }
   }, [uiTheme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('sense1-nav-layout', navLayout);
+    } catch {
+      // ignore storage errors
+    }
+  }, [navLayout]);
 
   useEffect(() => {
     apiBridge.getChains().then(setChains).catch(console.error);
@@ -133,7 +149,11 @@ export default function App() {
   }, [history, collectionFilter]);
 
   return (
-    <div className="mx-auto min-h-screen max-w-6xl px-4 pb-28 pt-6 md:px-8">
+    <div
+      className={`mx-auto min-h-screen max-w-6xl px-4 pt-6 md:px-8 ${
+        navLayout === 'bottom' ? 'pb-28' : 'pb-6'
+      }`}
+    >
       <NavigationHeader
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -144,6 +164,14 @@ export default function App() {
         uiTheme={uiTheme}
         onToggleTheme={() =>
           setUiTheme((prev) => (prev === 'google' ? 'collectible' : 'google'))
+        }
+        navLayout={navLayout}
+        onCycleNavLayout={() =>
+          setNavLayout((prev) => {
+            const order = ['header', 'below', 'bottom'];
+            const idx = order.indexOf(prev);
+            return order[(idx + 1) % order.length];
+          })
         }
       />
 
