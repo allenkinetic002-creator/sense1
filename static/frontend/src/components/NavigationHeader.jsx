@@ -30,29 +30,54 @@ export function NavigationHeader({
 }) {
   const isGoogle = uiTheme === 'google';
   return (
-    <header className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border-[3px] border-[#111111] bg-[#FFD600] px-5 py-4 shadow-[6px_6px_0px_#111111]">
-      <div className="flex items-center gap-3">
-        <img
-          src={sense1Logo}
-          alt="Sense1 Logo"
-          className="h-16 w-16 shrink-0 object-contain"
-        />
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#111111]">
-              SENSE1
-            </h1>
-            <span className="rounded-lg border-2 border-[#111111] bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase">
-              {isGoogle ? 'Material UI' : 'Codegeist'}
-            </span>
+    <div className="mb-8 space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-[22px] border-[3px] border-[#111111] bg-[#FFD600] px-5 py-4 shadow-[6px_6px_0px_#111111]">
+        <div className="flex items-center gap-3">
+          <img
+            src={sense1Logo}
+            alt="Sense1 Logo"
+            className="h-16 w-16 shrink-0 object-contain"
+          />
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#111111]">
+                SENSE1
+              </h1>
+              <span className="rounded-lg border-2 border-[#111111] bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                {isGoogle ? 'Material UI' : 'Codegeist'}
+              </span>
+            </div>
+            <p className="text-xs font-bold text-[#111111]/80">
+              Multi-Chain Crypto Security &amp; Jira Threat Intelligence
+            </p>
           </div>
-          <p className="text-xs font-bold text-[#111111]/80">
-            Multi-Chain Crypto Security & Jira Threat Intelligence
-          </p>
         </div>
-      </div>
 
-      <nav className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              title="Morph UI between Collectible and Google Material style"
+              className="vault-btn flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-[#111111]"
+            >
+              <span className="flex items-center gap-0.5">
+                <span className="h-2 w-2 rounded-full bg-[#4285F4]" />
+                <span className="h-2 w-2 rounded-full bg-[#EA4335]" />
+                <span className="h-2 w-2 rounded-full bg-[#FBBC05]" />
+                <span className="h-2 w-2 rounded-full bg-[#34A853]" />
+              </span>
+              Switch
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Below-header icon navigation */}
+      <nav
+        aria-label="Primary navigation"
+        className="flex flex-wrap items-center justify-center gap-3"
+      >
         {TABS.map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
@@ -60,39 +85,24 @@ export function NavigationHeader({
               key={id}
               type="button"
               onClick={() => onTabChange(id)}
+              title={label}
+              aria-label={label}
               className={cn(
-                'vault-btn flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold uppercase tracking-wide',
+                'vault-btn relative flex min-w-[78px] flex-col items-center justify-center gap-1 rounded-2xl px-3.5 py-2.5 text-[10px] font-extrabold uppercase tracking-wide transition-colors',
                 active ? 'bg-[#111111] text-white' : 'bg-white text-[#111111]'
               )}
             >
-              <Icon className="h-4 w-4" />
-              {label}
+              <Icon className="h-5 w-5 stroke-[2.25]" />
+              <span className="whitespace-nowrap leading-none">{label}</span>
               {id === 'history' && historyCount > 0 && (
-                <span className="rounded-full bg-[#FF4D8D] px-1.5 py-0.5 text-[10px] text-white">
+                <span className="absolute -right-1.5 -top-1.5 rounded-full border-2 border-[#111111] bg-[#FF4D8D] px-1.5 py-0.5 text-[10px] leading-none text-white">
                   {historyCount}
                 </span>
               )}
             </button>
           );
         })}
-
-        {onToggleTheme && (
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            title="Morph UI between Collectible and Google Material style"
-            className="vault-btn flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-[#111111]"
-          >
-            <span className="flex items-center gap-0.5">
-              <span className="h-2 w-2 rounded-full bg-[#4285F4]" />
-              <span className="h-2 w-2 rounded-full bg-[#EA4335]" />
-              <span className="h-2 w-2 rounded-full bg-[#FBBC05]" />
-              <span className="h-2 w-2 rounded-full bg-[#34A853]" />
-            </span>
-            Switch
-          </button>
-        )}
       </nav>
-    </header>
+    </div>
   );
 }
