@@ -1,8 +1,6 @@
 import React from 'react';
 import {
   Settings,
-  Mail,
-  Youtube,
   ExternalLink,
   FileText,
   ShieldAlert,
@@ -11,40 +9,70 @@ import {
 } from 'lucide-react';
 import { CollectibleCard } from './CollectibleCard';
 
+function XBrandIcon({ className = 'h-5 w-5' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  );
+}
+
+function YouTubeBrandIcon({ className = 'h-6 w-6' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        fill="#FF0000"
+        d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+      />
+      <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    </svg>
+  );
+}
+
+function GmailBrandIcon({ className = 'h-6 w-6' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path fill="#4285F4" d="M2 6.5v11c0 .83.67 1.5 1.5 1.5H6V10.7L2 7.7z" />
+      <path fill="#34A853" d="M18 19h2.5c.83 0 1.5-.67 1.5-1.5v-11l-4 3z" />
+      <path fill="#FBBC05" d="M18 6.5v4.2l4-3V6c0-1.24-1.41-1.96-2.4-1.22z" />
+      <path fill="#EA4335" d="M6 10.7V6.5l6 4.5 6-4.5v4.2L12 15.2z" />
+      <path fill="#C5221F" d="M2 6v1.7l4 3V6.5L4.4 5.28C3.41 4.54 2 5.26 2 6.5z" />
+    </svg>
+  );
+}
+
 const CONTACT_ITEMS = [
   {
     id: 'twitter-smallalf',
-    label: 'X / Twitter',
+    label: 'X (Twitter)',
     handle: '@0smallalf',
     href: 'https://x.com/0smallalf',
-    badge: 'X',
     colorClass: 'bg-[#111111] text-white',
+    Icon: XBrandIcon,
   },
   {
     id: 'x-officialragusa',
-    label: 'X / Twitter',
+    label: 'X (Twitter)',
     handle: '@Officialragusa',
     href: 'https://x.com/Officialragusa',
-    badge: 'X',
-    colorClass: 'bg-[#2563EB] text-white',
+    colorClass: 'bg-[#111111] text-white',
+    Icon: XBrandIcon,
   },
   {
     id: 'youtube-officialragusa',
     label: 'YouTube',
     handle: '@Officialragusa',
     href: 'https://www.youtube.com/@Officialragusa',
-    badge: 'YT',
-    colorClass: 'bg-[#EF4444] text-white',
-    Icon: Youtube,
+    colorClass: 'bg-white text-[#111111]',
+    Icon: YouTubeBrandIcon,
   },
   {
     id: 'gmail',
-    label: 'Email / Support',
+    label: 'Gmail',
     handle: 'allenbrowndharak@gmail.com',
     href: 'mailto:allenbrowndharak@gmail.com',
-    badge: 'MAIL',
-    colorClass: 'bg-[#FF4D8D] text-white',
-    Icon: Mail,
+    colorClass: 'bg-white text-[#111111]',
+    Icon: GmailBrandIcon,
   },
 ];
 
