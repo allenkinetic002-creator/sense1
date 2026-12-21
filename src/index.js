@@ -11,7 +11,7 @@ import {
 } from '../shared/explorer/engine.mjs';
 import { castRocketVote, buildRankedTrendingList } from '../shared/explorer/votes.mjs';
 import { getLockerChains, findLockerChain } from '../shared/locker/chains.mjs';
-import { readOnChainTokenMetadata } from '../shared/locker/rpc.mjs';
+import { readOnChainTokenMetadata, rpcCallWithFallback } from '../shared/locker/rpc.mjs';
 import {
   verifyAndCreateLockRecord,
   queryLocks,
@@ -55,6 +55,7 @@ const WATCHLIST_KEY = 'explorer_watchlist_v1';
 const SEARCH_HISTORY_KEY = 'explorer_search_history_v1';
 const ROCKET_VOTES_KEY = 'explorer_rocket_votes_v1';
 const LOCKS_KEY = 'locker_records_v1';
+const LOCKER_CONTRACTS_KEY = 'locker_contracts_v1';
 const LAUNCHES_KEY = 'launchpad_launches_v1';
 const CEX_KEY = 'cex_exchange_state_v1';
 const DEX_HISTORY_KEY = 'dex_swap_history_v1';
@@ -241,7 +242,35 @@ resolver.define('addSearchHistory', async ({ payload }) => {
 
 // --- Multi-Chain Token Locker & Anti-Rug Resolvers ---
 resolver.define('getLockerChains', async () => {
-  return getLockerChains();
+  const savedContracts = (await kvs.get(LOCKER_CONTRACTS_KEY)) || {};
+  return getLockerChains().map((c) => {
+    const addr = savedContracts[c.id] || c.lockerContractAddress;
+    return { ...c, lockerContractAddress: addr, lockingEnabled: Boolean(addr) };
+  });
+});
+
+resolver.define('registerLockerContract', async ({ payload }) => {
+  const { chainId, contractAddress } = payload || {};
+  const chain = findLockerChain(chainId);
+  if (!chain || chain.family !== 'evm') {
+    throw new Error(`Unsupported EVM chain: ${chainId}`);
+  }
+  if (!/^0x[a-fA-F0-9]{40}$/.test(contractAddress || '')) {
+    throw new Error('Invalid contract address format.');
+  }
+  const { result: code } = await rpcCallWithFallback(
+    chain.rpcUrls,
+    'eth_getCode',
+    [contractAddress, 'latest'],
+    api.fetch
+  );
+  if (!code || code === '0x' || code === '0x0') {
+    throw new Error(`No smart contract bytecode found at ${contractAddress} on ${chain.name}.`);
+  }
+  const savedContracts = (await kvs.get(LOCKER_CONTRACTS_KEY)) || {};
+  savedContracts[chainId] = contractAddress;
+  await kvs.set(LOCKER_CONTRACTS_KEY, savedContracts);
+  return { ok: true, chain: { ...chain, lockerContractAddress: contractAddress, lockingEnabled: true } };
 });
 
 resolver.define('readTokenMetadata', async ({ payload }) => {
@@ -252,11 +281,13 @@ resolver.define('readTokenMetadata', async ({ payload }) => {
 });
 
 resolver.define('verifyAndSaveLock', async ({ payload }) => {
-  const { chainId, txHash, tokenAddress } = payload || {};
+  const { chainId, txHash, tokenAddress, lockerContractAddress } = payload || {};
+  const savedContracts = (await kvs.get(LOCKER_CONTRACTS_KEY)) || {};
   const record = await verifyAndCreateLockRecord({
     chainId,
     txHash,
     tokenAddress,
+    lockerContractAddress: lockerContractAddress || savedContracts[chainId] || null,
     fetchFn: api.fetch,
   });
   const existing = (await kvs.get(LOCKS_KEY)) || [];

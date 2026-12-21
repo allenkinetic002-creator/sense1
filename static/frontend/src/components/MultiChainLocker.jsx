@@ -16,6 +16,7 @@ import {
   connectSolanaWallet,
   ensureEvmChain,
   parseUnitsToBigInt,
+  checkErc20Allowance,
   sendErc20Approve,
   sendEvmLockTx,
   deployLockerContractWithEvmWallet,
@@ -136,7 +137,7 @@ export function MultiChainLocker({
         activeWallet = await connectEvmWallet();
         setWallet(activeWallet);
       }
-      await ensureEvmChain(selectedChain.chainIdHex);
+      await ensureEvmChain(selectedChain.chainIdHex, selectedChain);
       const { contractAddress, txHash } = await deployLockerContractWithEvmWallet({
         owner: activeWallet.address,
         bytecode: lockerArtifact.bytecode,
@@ -154,6 +155,18 @@ export function MultiChainLocker({
       setDeployingContract(false);
     }
   }
+
+  useEffect(() => {
+    if (!wallet?.address || !tokenMeta?.address || !selectedChain) return;
+    apiBridge
+      .readTokenMetadata({
+        chainId: selectedChain.id,
+        tokenAddress: tokenMeta.address,
+        walletAddress: wallet.address,
+      })
+      .then(setTokenMeta)
+      .catch(() => {});
+  }, [wallet?.address]);
 
   async function handleConnectWallet(family) {
     setWalletError(null);
@@ -197,8 +210,11 @@ export function MultiChainLocker({
       }
       const totalSup = BigInt(tokenMeta.totalSupplyRaw || '0');
       const pctOfSupply = totalSup > 0n ? Number((raw * 10000n) / totalSup) / 100 : 0;
-      const base = 10n ** BigInt(tokenMeta.decimals || 0);
-      const formatted = base > 0n ? `${raw / base}` : raw.toString();
+      const dec = Number(tokenMeta.decimals || 0);
+      const base = 10n ** BigInt(dec);
+      const whole = base > 0n ? raw / base : raw;
+      const frac = dec > 0 ? (raw % base).toString().padStart(dec, '0').replace(/0+$/, '') : '';
+      const formatted = frac ? `${whole}.${frac.slice(0, 6)}` : `${whole}`;
       return { raw, formatted, pctOfSupply };
     } catch {
       return { raw: 0n, formatted: '0', pctOfSupply: 0 };
@@ -239,14 +255,21 @@ export function MultiChainLocker({
 
     setTxError(null);
     try {
-      setTxStage('approving');
-      await ensureEvmChain(selectedChain.chainIdHex);
-      await sendErc20Approve({
+      await ensureEvmChain(selectedChain.chainIdHex, selectedChain);
+      const currentAllowance = await checkErc20Allowance({
         owner: wallet.address,
         tokenAddress: tokenMeta.address,
         spender: selectedChain.lockerContractAddress,
-        amountRaw: computedLockAmount.raw,
       });
+      if (currentAllowance < computedLockAmount.raw) {
+        setTxStage('approving');
+        await sendErc20Approve({
+          owner: wallet.address,
+          tokenAddress: tokenMeta.address,
+          spender: selectedChain.lockerContractAddress,
+          amountRaw: computedLockAmount.raw,
+        });
+      }
 
       setTxStage('locking');
       const txHash = await sendEvmLockTx({
@@ -263,6 +286,7 @@ export function MultiChainLocker({
         chainId: selectedChain.id,
         txHash,
         tokenAddress: tokenMeta.address,
+        lockerContractAddress: selectedChain.lockerContractAddress,
       });
 
       setVerifiedLock(record);

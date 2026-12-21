@@ -241,14 +241,52 @@ export async function connectSolanaWallet() {
   return { family: 'solana', address: resp.publicKey.toString(), chainIdHex: null };
 }
 
-export async function ensureEvmChain(chainIdHex) {
+const CHAIN_NATIVE_CURRENCIES = {
+  '0x1': { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  '0xaa36a7': { name: 'Sepolia Ether', symbol: 'ETH', decimals: 18 },
+  '0x14a34': { name: 'Sepolia Ether', symbol: 'ETH', decimals: 18 },
+  '0x2105': { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  '0xa4b1': { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  '0xa': { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  '0x38': { name: 'BNB', symbol: 'BNB', decimals: 18 },
+  '0x89': { name: 'POL', symbol: 'POL', decimals: 18 },
+  '0xa86a': { name: 'Avalanche', symbol: 'AVAX', decimals: 18 },
+};
+
+export async function ensureEvmChain(chainIdHex, chainMeta = null) {
   if (!window.ethereum) throw new Error('EVM wallet not connected.');
   const current = await window.ethereum.request({ method: 'eth_chainId' });
   if (current?.toLowerCase() === chainIdHex?.toLowerCase()) return;
-  await window.ethereum.request({
-    method: 'wallet_switchEthereumChain',
-    params: [{ chainId: chainIdHex }],
-  });
+  try {
+    await window.ethereum.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: chainIdHex }],
+    });
+  } catch (err) {
+    if (err?.code === 4902 && chainMeta?.rpcUrls?.length) {
+      const explorerBase = chainMeta.explorerTxUrl
+        ? chainMeta.explorerTxUrl.replace(/\/tx\/?$/, '')
+        : undefined;
+      await window.ethereum.request({
+        method: 'wallet_addEthereumChain',
+        params: [
+          {
+            chainId: chainIdHex,
+            chainName: chainMeta.name,
+            nativeCurrency: CHAIN_NATIVE_CURRENCIES[chainIdHex.toLowerCase()] || {
+              name: 'ETH',
+              symbol: 'ETH',
+              decimals: 18,
+            },
+            rpcUrls: chainMeta.rpcUrls,
+            ...(explorerBase ? { blockExplorerUrls: [explorerBase] } : {}),
+          },
+        ],
+      });
+      return;
+    }
+    throw err;
+  }
 }
 
 export async function sendErc20Approve({ owner, tokenAddress, spender, amountRaw }) {

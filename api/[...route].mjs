@@ -10,7 +10,7 @@ import {
 } from '../shared/explorer/engine.mjs';
 import { castRocketVote, buildRankedTrendingList } from '../shared/explorer/votes.mjs';
 import { getLockerChains, findLockerChain } from '../shared/locker/chains.mjs';
-import { readOnChainTokenMetadata } from '../shared/locker/rpc.mjs';
+import { readOnChainTokenMetadata, rpcCallWithFallback } from '../shared/locker/rpc.mjs';
 import {
   verifyAndCreateLockRecord,
   queryLocks,
@@ -263,7 +263,38 @@ export default async function handler(req, res) {
 
     // --- Locker & Anti-Rug ---
     if (route === '/api/locker/chains' && req.method === 'GET') {
-      return sendJson(res, 200, getLockerChains());
+      const savedContracts = await readJsonState('locker-contracts', {});
+      const list = getLockerChains().map((c) => {
+        const addr = savedContracts[c.id] || c.lockerContractAddress;
+        return { ...c, lockerContractAddress: addr, lockingEnabled: Boolean(addr) };
+      });
+      return sendJson(res, 200, list);
+    }
+    if (route === '/api/locker/register-contract' && req.method === 'POST') {
+      const { chainId, contractAddress } = await parseBody(req);
+      const chain = findLockerChain(chainId);
+      if (!chain || chain.family !== 'evm') {
+        return sendJson(res, 400, { error: `Unsupported EVM chain: ${chainId}` });
+      }
+      if (!/^0x[a-fA-F0-9]{40}$/.test(contractAddress || '')) {
+        return sendJson(res, 400, { error: 'Invalid contract address format.' });
+      }
+      const { result: code } = await rpcCallWithFallback(chain.rpcUrls, 'eth_getCode', [
+        contractAddress,
+        'latest',
+      ]);
+      if (!code || code === '0x' || code === '0x0') {
+        return sendJson(res, 400, {
+          error: `No smart contract bytecode found at ${contractAddress} on ${chain.name}.`,
+        });
+      }
+      const savedContracts = await readJsonState('locker-contracts', {});
+      savedContracts[chainId] = contractAddress;
+      await writeJsonState('locker-contracts', savedContracts);
+      return sendJson(res, 200, {
+        ok: true,
+        chain: { ...chain, lockerContractAddress: contractAddress, lockingEnabled: true },
+      });
     }
     if (route === '/api/locker/token-meta' && req.method === 'POST') {
       const { chainId, tokenAddress, walletAddress } = await parseBody(req);
@@ -272,7 +303,12 @@ export default async function handler(req, res) {
       return sendJson(res, 200, await readOnChainTokenMetadata({ chain, tokenAddress, walletAddress }));
     }
     if (route === '/api/locker/verify' && req.method === 'POST') {
-      const record = await verifyAndCreateLockRecord(await parseBody(req));
+      const body = await parseBody(req);
+      const savedContracts = await readJsonState('locker-contracts', {});
+      const record = await verifyAndCreateLockRecord({
+        ...body,
+        lockerContractAddress: body.lockerContractAddress || savedContracts[body.chainId] || null,
+      });
       const all = await readJsonState('locks', []);
       await writeJsonState('locks', [record, ...all.filter((x) => x.id !== record.id)]);
       return sendJson(res, 200, record);

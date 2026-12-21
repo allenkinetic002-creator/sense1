@@ -50,11 +50,13 @@ export async function verifyAndCreateLockRecord({
   chainId,
   txHash,
   tokenAddress,
+  lockerContractAddress: overrideLockerAddress = null,
   fetchFn = globalThis.fetch,
 }) {
   const chain = findLockerChain(chainId);
   if (!chain) throw new Error(`Unsupported chain: ${chainId}`);
-  if (!chain.lockingEnabled) {
+  const effectiveLocker = overrideLockerAddress || chain.lockerContractAddress;
+  if (!effectiveLocker) {
     throw new Error(`Locking contract is not deployed on ${chain.name} yet.`);
   }
   if (chain.family !== 'evm') {
@@ -64,7 +66,7 @@ export async function verifyAndCreateLockRecord({
   const verifiedTx = await verifyEvmLockTx({
     chain,
     txHash,
-    lockerContractAddress: chain.lockerContractAddress,
+    lockerContractAddress: effectiveLocker,
     fetchFn,
   });
 
@@ -83,7 +85,7 @@ export async function verifyAndCreateLockRecord({
     chain,
     tokenMeta,
     verifiedTx,
-    lockerContractAddress: chain.lockerContractAddress,
+    lockerContractAddress: effectiveLocker,
   });
 }
 

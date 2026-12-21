@@ -118,9 +118,7 @@ export const apiBridge = {
     return localFetch('/api/antirug', { method: 'POST', body: JSON.stringify(payload) });
   },
   async registerLockerContract(payload) {
-    if (isForgeEnvironment()) {
-      throw new Error('In Forge Cloud, run: forge variables set <ENV_KEY> <ADDRESS>');
-    }
+    if (isForgeEnvironment()) return forgeInvoke('registerLockerContract', payload);
     return localFetch('/api/locker/register-contract', {
       method: 'POST',
       body: JSON.stringify(payload),
