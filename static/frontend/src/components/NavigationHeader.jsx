@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   ArrowLeftRight,
   LayoutGrid,
+  Settings,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import sense1Logo from '../assets/sense1-logo.png';
@@ -20,6 +21,7 @@ const TABS = [
   { id: 'antirug', label: 'Anti-Rug', Icon: ShieldCheck },
   { id: 'collection', label: 'Collection', Icon: Compass },
   { id: 'history', label: 'History', Icon: History },
+  { id: 'settings', label: 'Settings', Icon: Settings },
 ];
 
 const NAV_LAYOUT_LABELS = {

@@ -15,6 +15,7 @@ import { AntiRugPanel } from './components/AntiRugPanel';
 import { CexExchange } from './components/CexExchange';
 import { DexSwap } from './components/DexSwap';
 import { UnifiedExchange } from './components/UnifiedExchange';
+import { SettingsPanel } from './components/SettingsPanel';
 
 const SAMPLE_TOKENS = [
   {
@@ -462,6 +463,17 @@ export default function App() {
                 </div>
               )}
             </div>
+          )}
+
+          {activeTab === 'settings' && (
+            <SettingsPanel
+              uiTheme={uiTheme}
+              onToggleTheme={() =>
+                setUiTheme((prev) => (prev === 'google' ? 'collectible' : 'google'))
+              }
+              navLayout={navLayout}
+              onSetNavLayout={setNavLayout}
+            />
           )}
 
           {activeTab === 'history' && (
