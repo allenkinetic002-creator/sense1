@@ -459,8 +459,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.url === '/api/locker/verify' && req.method === 'POST') {
-      const { chainId, txHash, tokenAddress } = await readJsonBody(req);
-      const record = await verifyAndCreateLockRecord({ chainId, txHash, tokenAddress });
+      const { chainId, txHash, tokenAddress, lockerContractAddress } = await readJsonBody(req);
+      const record = await verifyAndCreateLockRecord({
+        chainId,
+        txHash,
+        tokenAddress,
+        lockerContractAddress,
+      });
       const existing = await readLocks();
       await writeLocks([record, ...existing.filter((x) => x.id !== record.id)]);
       return sendJson(res, 200, record);

@@ -169,13 +169,19 @@ export async function sendCurveSellTx({
 }
 
 export async function checkErc20Allowance({ owner, tokenAddress, spender }) {
-  if (!window.ethereum) return 0n;
-  const data = `${SEL_ALLOWANCE}${encodeAddress(owner)}${encodeAddress(spender)}`;
-  const hex = await window.ethereum.request({
-    method: 'eth_call',
-    params: [{ to: tokenAddress, data }, 'latest'],
-  });
-  return hex && hex !== '0x' ? BigInt(hex) : 0n;
+  if (!window.ethereum || !owner || !tokenAddress || !spender) return 0n;
+  try {
+    const data = `${SEL_ALLOWANCE}${encodeAddress(owner)}${encodeAddress(spender)}`;
+    const hex = await window.ethereum.request({
+      method: 'eth_call',
+      params: [{ to: tokenAddress, data }, 'latest'],
+    });
+    if (!hex || hex === '0x' || !/^0x[0-9a-fA-F]+$/.test(hex)) return 0n;
+    return BigInt(hex);
+  } catch {
+    // Fall back to 0n so the caller proceeds to prompt an approval tx
+    return 0n;
+  }
 }
 
 export async function sendEvmSwapTx({ owner, tx }) {
@@ -290,6 +296,7 @@ export async function ensureEvmChain(chainIdHex, chainMeta = null) {
 }
 
 export async function sendErc20Approve({ owner, tokenAddress, spender, amountRaw }) {
+  if (!window.ethereum) throw new Error('EVM wallet not connected.');
   const data = `${SEL_APPROVE}${encodeAddress(spender)}${encodeUint(amountRaw)}`;
   const txHash = await window.ethereum.request({
     method: 'eth_sendTransaction',
@@ -307,9 +314,12 @@ export async function sendEvmLockTx({
   unlockTime,
   isPermanent,
 }) {
+  if (!window.ethereum) throw new Error('EVM wallet not connected.');
+  if (!lockerAddress) throw new Error('Locker contract address is missing for this network.');
+  const safeUnlockTime = Math.floor(Number(unlockTime || 0));
   const data = isPermanent
     ? `${SEL_LOCK_PERMANENT}${encodeAddress(tokenAddress)}${encodeUint(amountRaw)}`
-    : `${SEL_LOCK_TIMED}${encodeAddress(tokenAddress)}${encodeUint(amountRaw)}${encodeUint(unlockTime)}`;
+    : `${SEL_LOCK_TIMED}${encodeAddress(tokenAddress)}${encodeUint(amountRaw)}${encodeUint(safeUnlockTime)}`;
 
   const txHash = await window.ethereum.request({
     method: 'eth_sendTransaction',
@@ -333,18 +343,23 @@ export async function deployLockerContractWithEvmWallet({ owner, bytecode }) {
 }
 
 async function waitForEvmReceipt(txHash) {
-  for (let i = 0; i < 60; i += 1) {
-    const receipt = await window.ethereum.request({
-      method: 'eth_getTransactionReceipt',
-      params: [txHash],
-    });
-    if (receipt) {
-      if (receipt.status !== '0x1') {
-        throw new Error('Transaction reverted on-chain.');
+  for (let i = 0; i < 90; i += 1) {
+    try {
+      const receipt = await window.ethereum.request({
+        method: 'eth_getTransactionReceipt',
+        params: [txHash],
+      });
+      if (receipt) {
+        if (receipt.status !== '0x1' && receipt.status !== 1) {
+          throw new Error('Transaction reverted on-chain.');
+        }
+        return receipt;
       }
-      return receipt;
+    } catch (err) {
+      if (err?.message === 'Transaction reverted on-chain.') throw err;
+      // Ignore transient RPC polling errors and retry
     }
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error('Timed out waiting for on-chain confirmation.');
+  throw new Error('Timed out waiting for on-chain confirmation. Check your wallet activity.');
 }

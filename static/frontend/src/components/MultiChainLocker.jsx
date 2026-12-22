@@ -39,6 +39,38 @@ const DURATION_PRESETS = [
   { id: 'permanent', label: 'Permanent Lock', days: null },
 ];
 
+const LOCKER_CONTRACTS_STORAGE_KEY = 'sense1-locker-contracts';
+
+function readLocalLockerContracts() {
+  try {
+    return JSON.parse(window.localStorage.getItem(LOCKER_CONTRACTS_STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalLockerContract(chainId, contractAddress) {
+  try {
+    const existing = readLocalLockerContracts();
+    existing[chainId] = contractAddress;
+    window.localStorage.setItem(LOCKER_CONTRACTS_STORAGE_KEY, JSON.stringify(existing));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function mergeLocalLockerContracts(chainList = []) {
+  const localMap = readLocalLockerContracts();
+  return chainList.map((c) => {
+    const addr = c.lockerContractAddress || localMap[c.id] || null;
+    return {
+      ...c,
+      lockerContractAddress: addr,
+      lockingEnabled: Boolean(addr),
+    };
+  });
+}
+
 export function MultiChainLocker({
   prefillChainId,
   prefillAddress,
@@ -72,6 +104,7 @@ export function MultiChainLocker({
   const [deployingContract, setDeployingContract] = useState(false);
   const [deployError, setDeployError] = useState(null);
   const [deploySuccess, setDeploySuccess] = useState(null);
+  const [manualLockerAddr, setManualLockerAddr] = useState('');
 
   // Dashboard & Public Explorer
   const [dashboardFilter, setDashboardFilter] = useState('all');
@@ -83,7 +116,10 @@ export function MultiChainLocker({
   const [explorerLocks, setExplorerLocks] = useState([]);
 
   useEffect(() => {
-    apiBridge.getLockerChains().then(setChains).catch(console.error);
+    apiBridge
+      .getLockerChains()
+      .then((list) => setChains(mergeLocalLockerContracts(list)))
+      .catch(console.error);
   }, []);
 
   useEffect(() => {
@@ -142,15 +178,43 @@ export function MultiChainLocker({
         owner: activeWallet.address,
         bytecode: lockerArtifact.bytecode,
       });
+      saveLocalLockerContract(selectedChain.id, contractAddress);
       await apiBridge.registerLockerContract({
         chainId: selectedChain.id,
         contractAddress,
       });
       const updatedChains = await apiBridge.getLockerChains();
-      setChains(updatedChains);
+      setChains(mergeLocalLockerContracts(updatedChains));
       setDeploySuccess({ contractAddress, txHash });
     } catch (err) {
       setDeployError(err.message || 'Contract deployment failed.');
+    } finally {
+      setDeployingContract(false);
+    }
+  }
+
+  async function handleRegisterExistingLocker() {
+    if (!selectedChain || selectedChain.family !== 'evm') return;
+    const addr = manualLockerAddr.trim();
+    if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) {
+      setDeployError('Enter a valid 0x... deployed locker contract address.');
+      return;
+    }
+    setDeployingContract(true);
+    setDeployError(null);
+    setDeploySuccess(null);
+    try {
+      await apiBridge.registerLockerContract({
+        chainId: selectedChain.id,
+        contractAddress: addr,
+      });
+      saveLocalLockerContract(selectedChain.id, addr);
+      const updatedChains = await apiBridge.getLockerChains();
+      setChains(mergeLocalLockerContracts(updatedChains));
+      setDeploySuccess({ contractAddress: addr, txHash: null });
+      setManualLockerAddr('');
+    } catch (err) {
+      setDeployError(err.message || 'Failed to verify existing locker contract.');
     } finally {
       setDeployingContract(false);
     }
@@ -232,19 +296,25 @@ export function MultiChainLocker({
   }, [durationId, customDate]);
 
   async function handleExecuteLock() {
-    if (!selectedChain?.lockingEnabled) {
-      setTxError(`Locker contract is not deployed on ${selectedChain?.name}. Deploy to testnet first.`);
+    if (!selectedChain?.lockingEnabled || !selectedChain?.lockerContractAddress) {
+      setTxError(
+        `Locker contract is not deployed on ${selectedChain?.name}. Click "Deploy Locker" or paste an existing locker address above first.`
+      );
       return;
     }
-    if (!wallet || wallet.family !== selectedChain.family) {
-      setTxError(`Please connect a ${selectedChain.family.toUpperCase()} wallet first.`);
+    if (selectedChain.family !== 'evm') {
+      setTxError(`${selectedChain.name} locking requires deploying its Anchor program first.`);
       return;
     }
     if (!tokenMeta || computedLockAmount.raw <= 0n) {
       setTxError('Enter a valid positive token amount to lock.');
       return;
     }
-    if (tokenMeta.walletBalanceRaw && computedLockAmount.raw > BigInt(tokenMeta.walletBalanceRaw)) {
+    if (
+      tokenMeta.walletBalanceRaw !== null &&
+      tokenMeta.walletBalanceRaw !== undefined &&
+      computedLockAmount.raw > BigInt(tokenMeta.walletBalanceRaw)
+    ) {
       setTxError('Insufficient wallet token balance.');
       return;
     }
@@ -255,16 +325,33 @@ export function MultiChainLocker({
 
     setTxError(null);
     try {
+      let activeWallet = wallet;
+      if (!activeWallet || activeWallet.family !== 'evm') {
+        activeWallet = await connectEvmWallet();
+        setWallet(activeWallet);
+      }
+
+      setTxStage('checking');
       await ensureEvmChain(selectedChain.chainIdHex, selectedChain);
       const currentAllowance = await checkErc20Allowance({
-        owner: wallet.address,
+        owner: activeWallet.address,
         tokenAddress: tokenMeta.address,
         spender: selectedChain.lockerContractAddress,
       });
+
       if (currentAllowance < computedLockAmount.raw) {
         setTxStage('approving');
+        // USDT-style ERC-20 tokens revert on non-zero -> non-zero approve, so reset to 0 first if needed
+        if (currentAllowance > 0n) {
+          await sendErc20Approve({
+            owner: activeWallet.address,
+            tokenAddress: tokenMeta.address,
+            spender: selectedChain.lockerContractAddress,
+            amountRaw: 0n,
+          });
+        }
         await sendErc20Approve({
-          owner: wallet.address,
+          owner: activeWallet.address,
           tokenAddress: tokenMeta.address,
           spender: selectedChain.lockerContractAddress,
           amountRaw: computedLockAmount.raw,
@@ -273,7 +360,7 @@ export function MultiChainLocker({
 
       setTxStage('locking');
       const txHash = await sendEvmLockTx({
-        owner: wallet.address,
+        owner: activeWallet.address,
         lockerAddress: selectedChain.lockerContractAddress,
         tokenAddress: tokenMeta.address,
         amountRaw: computedLockAmount.raw,
@@ -292,7 +379,7 @@ export function MultiChainLocker({
       setVerifiedLock(record);
       setTxStage('done');
     } catch (err) {
-      setTxError(err.message || 'Transaction failed');
+      setTxError(err?.message || 'Transaction failed.');
       setTxStage(null);
     }
   }
@@ -443,6 +530,25 @@ export function MultiChainLocker({
                     </div>
                     {deployError && (
                       <p className="mt-2 font-extrabold text-rose-700">{deployError}</p>
+                    )}
+                    {selectedChain.family === 'evm' && (
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          value={manualLockerAddr}
+                          onChange={(e) => setManualLockerAddr(e.target.value)}
+                          placeholder="Already deployed? Paste 0x... locker address"
+                          className="flex-1 rounded-xl border-2 border-[#111111] bg-white px-3 py-2 font-mono text-xs font-bold"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleRegisterExistingLocker}
+                          disabled={deployingContract}
+                          className="vault-btn rounded-xl bg-white px-4 py-2 text-xs font-extrabold uppercase text-[#111111] disabled:opacity-60"
+                        >
+                          Use Existing
+                        </button>
+                      </div>
                     )}
                     {deploySuccess && (
                       <p className="mt-2 font-extrabold text-emerald-800">
@@ -645,13 +751,15 @@ export function MultiChainLocker({
                           disabled={Boolean(txStage) || !selectedChain?.lockingEnabled}
                           className="vault-btn rounded-xl bg-[#111111] px-5 py-2.5 text-xs font-extrabold uppercase text-white disabled:opacity-50"
                         >
-                          {txStage === 'approving'
-                            ? '1/3 Approving Token...'
-                            : txStage === 'locking'
-                              ? '2/3 Confirming Lock Tx...'
-                              : txStage === 'verifying'
-                                ? '3/3 Verifying On-Chain...'
-                                : 'Approve & Lock Tokens'}
+                          {txStage === 'checking'
+                            ? 'Checking Wallet & Allowance...'
+                            : txStage === 'approving'
+                              ? '1/3 Approving Token...'
+                              : txStage === 'locking'
+                                ? '2/3 Confirming Lock Tx...'
+                                : txStage === 'verifying'
+                                  ? '3/3 Verifying On-Chain...'
+                                  : 'Approve & Lock Tokens'}
                         </button>
                         <button
                           type="button"
